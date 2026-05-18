@@ -18,12 +18,13 @@ def init_db():
         with conn.cursor() as cur:
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS expenses (
-                    id        SERIAL PRIMARY KEY,
-                    date      TEXT NOT NULL,
-                    amount    REAL NOT NULL,
-                    category  TEXT NOT NULL,
+                    id          SERIAL PRIMARY KEY,
+                    date        TEXT NOT NULL,
+                    amount      REAL NOT NULL,
+                    category    TEXT NOT NULL,
                     subcategory TEXT DEFAULT '',
-                    note      TEXT DEFAULT ''
+                    note        TEXT DEFAULT '',
+                    for_home    BOOLEAN DEFAULT FALSE
                 )
             """)
         conn.commit()
@@ -33,13 +34,13 @@ init_db()
 # ── TOOLS ──────────────────────────────────────────────────────────────────────
 
 @mcp.tool()
-def add_expense(date: str, amount: float, category: str, subcategory: str = "", note: str = "") -> dict:
-    """Add a new expense. Date format: DD/MM/YYYY"""
+def add_expense(date: str, amount: float, category: str, subcategory: str = "", note: str = "", for_home: bool = False) -> dict:
+    """Add a new expense. Date format: DD/MM/YYYY. Set for_home=True if this expense is for home."""
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "INSERT INTO expenses(date, amount, category, subcategory, note) VALUES (%s,%s,%s,%s,%s) RETURNING id",
-                (date, amount, category.upper(), subcategory.upper(), note)
+                "INSERT INTO expenses(date, amount, category, subcategory, note, for_home) VALUES (%s,%s,%s,%s,%s,%s) RETURNING id",
+                (date, amount, category.upper(), subcategory.upper(), note, for_home)
             )
             new_id = cur.fetchone()[0]
         conn.commit()
@@ -52,7 +53,7 @@ def list_expenses(start_date: str, end_date: str) -> list:
     with get_conn() as conn:
         with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
             cur.execute("""
-                SELECT id, date, amount, category, subcategory, note
+                SELECT id, date, amount, category, subcategory, note, for_home
                 FROM expenses
                 WHERE to_date(date, 'DD/MM/YYYY') BETWEEN to_date(%s, 'DD/MM/YYYY') AND to_date(%s, 'DD/MM/YYYY')
                 ORDER BY to_date(date, 'DD/MM/YYYY') ASC
@@ -61,7 +62,7 @@ def list_expenses(start_date: str, end_date: str) -> list:
 
 
 @mcp.tool()
-def update_expense(expense_id: int, date: str = None, amount: float = None, category: str = None, subcategory: str = None, note: str = None) -> dict:
+def update_expense(expense_id: int, date: str = None, amount: float = None, category: str = None, subcategory: str = None, note: str = None, for_home: bool = None) -> dict:
     """Update one or more fields of an existing expense by ID."""
     fields = []
     values = []
@@ -70,6 +71,7 @@ def update_expense(expense_id: int, date: str = None, amount: float = None, cate
     if category    is not None: fields.append("category = %s");    values.append(category.upper())
     if subcategory is not None: fields.append("subcategory = %s"); values.append(subcategory.upper())
     if note        is not None: fields.append("note = %s");        values.append(note)
+    if for_home    is not None: fields.append("for_home = %s");    values.append(for_home)
 
     if not fields:
         return {"status": "error", "message": "No fields provided to update"}
