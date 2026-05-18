@@ -10,5 +10,5 @@ jobs:
     steps:
       - name: Ping the server
         run: |
-          curl -f https://expenses-tracker-q9jc.onrender.com/health
+          curl https://expenses-tracker-q9jc.onrender.com
           echo "Server pinged!"
