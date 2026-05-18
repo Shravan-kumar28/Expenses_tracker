@@ -1,0 +1,14 @@
+name: Keep Render Server Alive
+
+on:
+  schedule:
+    - cron: '*/22 * * * *'  # Runs every 10 minutes
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the server
+        run: |
+          curl -f https://expenses-tracker-q9jc.onrender.com/health
+          echo "Server pinged!"
